@@ -1,0 +1,17 @@
+#! /bin/sh
+
+INPUT="$1"
+
+WORK_DIR="$(mktemp -d)"
+function cleanup {
+    cd /
+    rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT
+
+strip -o "$WORK_DIR/bootstrap" "$INPUT"
+PREV_DIR="$PWD"
+cd "$WORK_DIR"
+zip -9 temp.zip bootstrap
+cd "$PREV_DIR"
+mv "$WORK_DIR/temp.zip" "$INPUT.zip"

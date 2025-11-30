@@ -1,0 +1,1 @@
+option('sigcatch', type : 'feature', value : 'disabled')

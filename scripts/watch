@@ -1,0 +1,17 @@
+#! /bin/sh
+
+if [[ $# -ne 2 ]]
+then
+       {
+              echo "Error: missing argument" 
+              echo "Usage: $0 lambda-name lambda_zip"
+       } > /dev/stderr
+       exit 1
+fi
+
+export BUILD_TYPE=${BUILD_TYPE:-minsize}
+export LAMBDA_FUNCTION="$1"
+export LAMBDA_ZIP="$2"
+
+watchman-make -p 'src/**' 'include/**' 'examples/**' '**/meson.build' \
+           --run 'docker run -v "$PWD:/src" -e "BUILD_TYPE=$BUILD_TYPE" libcaramba scripts/build && scripts/upload-lambda-zip "$LAMBDA_FUNCTION" "$LAMBDA_ZIP"'

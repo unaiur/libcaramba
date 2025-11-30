@@ -1,0 +1,11 @@
+#! /bin/sh
+
+BUILD_TYPE="${1:-minsize}"
+
+if ! [[ -d build/$BUILD_TYPE ]]
+then
+    meson --buildtype ${BUILD_TYPE} build/${BUILD_TYPE} || exit 1
+fi
+
+meson compile -C build/$BUILD_TYPE
+

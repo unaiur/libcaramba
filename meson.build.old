@@ -1,0 +1,43 @@
+project('libcaramba', 'c', version : '1.0',
+  default_options : ['warning_level=3', 'b_ndebug=if-release', 'b_lto=true']
+)
+
+if get_option('buildtype').startswith('debug')
+    add_project_dependencies(dependency('libunwind-generic'), language: ['c'])
+else 
+    add_project_arguments('-DNDEBUG', language: ['c'])
+endif
+
+libcaramba_incs = include_directories('include')
+
+libcaramba = static_library('caramba',
+    sources : [
+        'src/buffer.c',
+        'src/http.c',
+        'src/http_header.c',
+        'src/http_msg.c',
+        'src/json.c',
+        'src/log.c',
+        'src/mem.c',
+        'src/runtime.c',
+        'src/sigsegv.c',
+        'src/slice.c'
+    ],
+    c_args : ['-D_GNU_SOURCE', '-std=gnu17', '-Wno-pedantic'],
+    include_directories : libcaramba_incs)
+
+libcaramba_dep = declare_dependency(include_directories : libcaramba_incs, link_with : libcaramba)
+
+echo_bravo = executable('lambda-echo-bravo',
+    sources : ['examples/echo-bravo/main.c'],
+    dependencies : [ libcaramba_dep ],
+    link_args: '-static'
+)
+
+echo_bravo_zip = custom_target('lambda-echo-bravo-zip',
+    output : ['lambda-echo-bravo.zip'],
+    input : [echo_bravo],
+    command : ['scripts/package-lambda', '@INPUT@'],
+    install : true,
+    install_dir : 'examples'
+)

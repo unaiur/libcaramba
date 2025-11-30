@@ -1,0 +1,35 @@
+#! /bin/bash
+
+if [[ $# -ne 1 ]]
+then
+       {
+              echo "Error: missing argument" 
+              echo "Usage: $0 lambda-name"
+       } > /dev/stderr
+       exit 1
+fi
+
+CYAN='\033[1;36m'
+GREEN='\033[1;32m'
+RED='\033[1;21m'
+NC='\033[0m'
+
+echo -en "${CYAN}Result${NC}: \n  "
+RESULT=$(aws lambda invoke --function-name "$1" --log-type Tail --color auto \
+    --payload '{ "key1": "value1", "key2": "value2", "key3": "value3" }' \
+    --output json --cli-binary-format raw-in-base64-out \
+	/dev/stderr)
+	
+STATUS_CODE="$(echo "$RESULT" | jq '.StatusCode')"
+if [[ ${STATUS_CODE} -ne 200 ]]
+then
+	STATUS_COLOR=$RED
+else
+	STATUS_COLOR=$GREEN
+fi
+LOG_RESULT="$(echo "$RESULT" | jq -r '.LogResult | @base64d')"
+
+echo
+echo -e "${CYAN}StatusCode${NC}:\n  ${STATUS_COLOR}${STATUS_CODE}${NC}"
+echo -e "${CYAN}LogResults${NC}:"
+echo "${LOG_RESULT}" | sed -e 's/^/  /'
