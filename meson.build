@@ -25,3 +25,48 @@ subdir('src')
 subdir('test')
 subdir('examples')
 #subdir('doc')
+
+# Code formatting targets using clang-format
+clang_format = find_program('clang-format', required: false)
+if clang_format.found()
+    all_source_files = files(
+        'src/buffer.c',
+        'src/http.c',
+        'src/http_header.c',
+        'src/http_header.h',
+        'src/http_msg.c',
+        'src/http_msg.h',
+        'src/iovecs.c',
+        'src/json.c',
+        'src/log.c',
+        'src/mem.c',
+        'src/runtime.c',
+        'src/sigsegv.c',
+        'src/slice.c',
+        'include/caramba/buffer.h',
+        'include/caramba/http.h',
+        'include/caramba/iovecs.h',
+        'include/caramba/json.h',
+        'include/caramba/log.h',
+        'include/caramba/macros.h',
+        'include/caramba/mem.h',
+        'include/caramba/runtime.h',
+        'include/caramba/slice.h',
+        'test/test_buffer.cpp',
+        'test/test_http_header.cpp',
+        'test/test_http_msg.cpp',
+        'test/test_json.cpp',
+        'test/test_mem.cpp',
+        'test/test_runtime.cpp',
+        'test/test_slice.cpp',
+        'test/slice_matchers.h',
+    )
+
+    run_target('format',
+        command: [clang_format, '-i', all_source_files]
+    )
+
+    run_target('format-check',
+        command: [clang_format, '--dry-run', '--Werror', all_source_files]
+    )
+endif

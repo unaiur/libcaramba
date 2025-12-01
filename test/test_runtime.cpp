@@ -4,58 +4,54 @@
 #include <string.h>
 #include <unistd.h>
 
-#include <caramba/runtime.h>
 #include "slice_matchers.h"
+#include <caramba/runtime.h>
 
-
-TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_is_not_defined)
-{
-    unsetenv("AWS_LAMBDA_RUNTIME_API");
-    ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
-        "Unable to retrieve AWS_LAMBDA_RUNTIME_API environment variable");
+TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_is_not_defined) {
+  unsetenv("AWS_LAMBDA_RUNTIME_API");
+  ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
+              "Unable to retrieve AWS_LAMBDA_RUNTIME_API environment variable");
 }
 
-TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_does_not_have_a_port)
-{
-    setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1", 1);
-    ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
-        "No TCP port specified in AWS_LAMBDA_RUNTIME_API");
+TEST(RuntimeInitDeathTest,
+     should_fail_if_runtime_api_env_var_does_not_have_a_port) {
+  setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1", 1);
+  ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
+              "No TCP port specified in AWS_LAMBDA_RUNTIME_API");
 }
 
-TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_does_not_have_a_valid_ip_address)
-{
-    setenv("AWS_LAMBDA_RUNTIME_API", "localhost:8080", 1);
-    ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
-        "Error [-0-9]* parsing runtime api host localhost: ");
+TEST(RuntimeInitDeathTest,
+     should_fail_if_runtime_api_env_var_does_not_have_a_valid_ip_address) {
+  setenv("AWS_LAMBDA_RUNTIME_API", "localhost:8080", 1);
+  ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
+              "Error [-0-9]* parsing runtime api host localhost: ");
 }
 
-TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_does_not_have_a_valid_port)
-{
-    setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:8080Z", 1);
-    ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
-        "Error parsing runtime api port 8080Z: invalid port");
+TEST(RuntimeInitDeathTest,
+     should_fail_if_runtime_api_env_var_does_not_have_a_valid_port) {
+  setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:8080Z", 1);
+  ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
+              "Error parsing runtime api port 8080Z: invalid port");
 }
 
-TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_have_a_0_port)
-{
-    setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:0", 1);
-    ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
-        "Error parsing runtime api port 0: invalid port");
+TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_have_a_0_port) {
+  setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:0", 1);
+  ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
+              "Error parsing runtime api port 0: invalid port");
 }
 
-TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_have_a_too_large_port)
-{
-    setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:65535", 1);
-    ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
-        "Error parsing runtime api port 65535: invalid port");
+TEST(RuntimeInitDeathTest,
+     should_fail_if_runtime_api_env_var_have_a_too_large_port) {
+  setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:65535", 1);
+  ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
+              "Error parsing runtime api port 65535: invalid port");
 }
 
-TEST(RuntimeInitDeathTest, should_fail_if_unable_to_connect_to_runtime_api)
-{
-    setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:1", 1);
-    runtime_init();
-    ASSERT_EXIT(runtime_get_next_request(), testing::KilledBySignal(SIGABRT),
-        "Error [0-9]* connecting to runtime API: Connection refused");
+TEST(RuntimeInitDeathTest, should_fail_if_unable_to_connect_to_runtime_api) {
+  setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:1", 1);
+  runtime_init();
+  ASSERT_EXIT(runtime_get_next_request(), testing::KilledBySignal(SIGABRT),
+              "Error [0-9]* connecting to runtime API: Connection refused");
 }
 
 /* Simulate a HTTP server to perform the remaining tests */
