@@ -150,8 +150,8 @@ TEST_P(HttpResponseSplitTest, handle_bytes_should_handle_split_at_any_point)
     AssertAllocatedMemory(slice_length(SIMPLE_HTTP_RESPONSE));
 }
 
-INSTANTIATE_TEST_SUITE_P(HttpMsgSplitTests,
-                         HttpMsgSplitTest,
+INSTANTIATE_TEST_SUITE_P(HttpResponseSplitTests,
+                         HttpResponseSplitTest,
                          testing::Range(1U, slice_length(SIMPLE_HTTP_RESPONSE)));
 
 
@@ -284,12 +284,12 @@ TEST_F(HttpRequestTest, parse_should_fail_on_unsupported_version)
 {
     buffer_append_slice(&parser.buffer, SLICE_LITERAL("GET / HTTP/1.0\r\n\r\n"));
 
-    ASSERT_EQ(-1, http_parse_message(&parser, &response.m, false));
+    ASSERT_EQ(-1, http_parse_message(&parser, &request.m, false));
 
-    ASSERT_TRUE(response.m.connection_close);
-    ASSERT_THAT(response.m.error, testing::StrEq("HTTP version is not supported"));
-    ASSERT_THAT(response.m.error_slice, IsEqualSlice(SLICE_LITERAL("HTTP/1.0")));
-    AssertAllocatedMemory(slice_length(HTTP_1_0_RESPONSE));
+    ASSERT_TRUE(request.m.connection_close);
+    ASSERT_THAT(request.m.error, testing::StrEq("HTTP version is not supported"));
+    ASSERT_THAT(request.m.error_slice, IsEqualSlice(SLICE_LITERAL("HTTP/1.0")));
+    AssertAllocatedMemory(18); // length of "GET / HTTP/1.0\r\n\r\n"
 }
 
 static const slice_t HTTP_REQUEST_VALID = SLICE_LITERAL("GET / HTTP/1.1\r\n\r\n");
@@ -299,10 +299,16 @@ TEST_P(HttpRequestSplitTest, handle_bytes_should_handle_split_at_any_point)
     
     unsigned point = GetParam();
     buffer_append_slice(&parser.buffer, slice_sub(HTTP_REQUEST_VALID, 0, point));
-    ASSERT_EQ(1, http_parse_message(&parser, &response.m, false));
+    ASSERT_EQ(1, http_parse_message(&parser, &request.m, false));
     buffer_append_slice(&parser.buffer, slice_sub(HTTP_REQUEST_VALID, point, UINT_MAX));
-    ASSERT_EQ(0, http_parse_message(&parser, &response.m, false));
+    ASSERT_EQ(0, http_parse_message(&parser, &request.m, false));
 
-    ValidateSimpleHttpMessage();
+    ASSERT_EQ(0, request.m.content_length);
+    ASSERT_TRUE(request.m.is_content_bounded);
+    ASSERT_FALSE(request.m.connection_close);
+    ASSERT_EQ(nullptr, request.m.error);
     AssertAllocatedMemory(slice_length(HTTP_REQUEST_VALID));
 }
+INSTANTIATE_TEST_SUITE_P(HttpRequestSplitTests,
+                         HttpRequestSplitTest,
+                         testing::Range(1U, slice_length(HTTP_REQUEST_VALID)));

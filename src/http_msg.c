@@ -2,6 +2,7 @@
 
 #include <caramba/log.h>
 #include <caramba/mem.h>
+#include <caramba/slice.h>
 
 #include "http_msg.h"
 #include "http_header.h"
@@ -40,17 +41,6 @@ static inline const char *advance(const char *ptr, const char *end, int c)
     return ptr ? ptr : end;
 }
 
-static const slice_t VALID_HTTP_METHODS[] = {
-    SLICE_LITERAL("GET"),
-    SLICE_LITERAL("HEAD"),
-    SLICE_LITERAL("POST"),
-    SLICE_LITERAL("PUT"),
-    SLICE_LITERAL("DELETE"),
-    SLICE_LITERAL("CONNECT"),
-    SLICE_LITERAL("OPTIONS"),
-    SLICE_LITERAL("TRACE"),
-};
-
 enum http_method http_parse_method(slice_t s)
 {
     switch (slice_length(s)) {
@@ -81,20 +71,20 @@ enum http_method http_parse_method(slice_t s)
             }
             break;
         case 5:
-            if (slice_equal(s, SLICE_LITERAL('TRACE'))) {
+            if (slice_equals(s, SLICE_LITERAL("TRACE"))) {
                 return HTTP_METHOD_TRACE;
             }
             break;
         case 6:
-            if (!slice_equal(s, SLICE_LITERAL('DELETE'))) {
+            if (slice_equals(s, SLICE_LITERAL("DELETE"))) {
                 return HTTP_METHOD_DELETE;
             }
             break;
         case 7:
-            if (slice_equal(s, SLICE_LITERAL('CONNECT'))) {
+            if (slice_equals(s, SLICE_LITERAL("CONNECT"))) {
                 return HTTP_METHOD_CONNECT;
             }
-            if (slice_equal(s, SLICE_LITERAL('OPTIONS'))) {
+            if (slice_equals(s, SLICE_LITERAL("OPTIONS"))) {
                 return HTTP_METHOD_OPTIONS;
             }
     }
@@ -131,7 +121,7 @@ static void handle_http_version(http_parser_t *parser, http_message_t *message)
         message->error = HTTP_ERROR_UNSUPPORTED_VERSION;
         message->error_slice = (slice_t){start, ptr};
         parser->handler = handle_error;
-	} else {
+    } else {
         parser->field_start = ++ptr;
         handle_status_code(parser, message);
     }
@@ -248,12 +238,12 @@ http_parser_t http_init_response_parser()
 static void handle_request_version(http_parser_t *parser, http_message_t *message)
 {
     const char *start = parser->field_start;
-    const char *ptr = advance(start, min(start + 9, parser->buffer.ptr), ' ');
+    const char *ptr = advance(start, min(start + 9, parser->buffer.ptr), '\n');
     if (ptr == parser->buffer.ptr) {
         parser->handler = handle_request_version;
-    } else if (!slice_equals((slice_t){start, ptr}, HTTP_VERSION_1_1)) {
+    } else if (!slice_equals(slice_rtrim((slice_t){start, ptr}), HTTP_VERSION_1_1)) {
         message->error = HTTP_ERROR_UNSUPPORTED_VERSION;
-        message->error_slice = (slice_t){start, ptr};
+        message->error_slice = slice_rtrim((slice_t){start, ptr});
         parser->handler = handle_error;
 	} else {
         parser->field_start = ++ptr;

@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <stdlib.h>
 
 #include <caramba/macros.h>
@@ -105,13 +106,20 @@ int slice_parse_unsigned(slice_t s, unsigned *result)
 {
     const char *ptr = s.begin;
     unsigned value  = 0;
-    while (ptr != s.end) {
+    if (ptr == s.end) {
+        return -1;
+    }
+    do {
         char c = *ptr++;
         if (!digit(c)) {
             return -1;
         }
-        value = value * 10 + c - '0';
-    }
+        unsigned digit_val = c - '0';
+        if (value > (UINT_MAX - digit_val) / 10) {
+            return -1;  // Overflow detected
+        }
+        value = value * 10 + digit_val;
+    } while (ptr != s.end);
     *result = value;
     return 0;
 }
