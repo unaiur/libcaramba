@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/uio.h>
 #include <unistd.h>
 
@@ -15,6 +17,7 @@
 #include <caramba/runtime.h>
 
 #define MAX_ATTEMPTS 3
+#define SOCKET_TIMEOUT_SECS 10
 
 const char *runtime_api_host;
 const char GET_NEXT_INVOCATION_FMT[] =
@@ -70,6 +73,12 @@ static void open_connection() {
   if (runtime_api_sockfd == -1) {
     LOG_FATAL("Error %d creating a new socket: %s", errno, strerror(errno));
   }
+
+  struct timeval timeout = {.tv_sec = SOCKET_TIMEOUT_SECS, .tv_usec = 0};
+  setsockopt(runtime_api_sockfd, SOL_SOCKET, SO_RCVTIMEO, &timeout,
+             sizeof(timeout));
+  setsockopt(runtime_api_sockfd, SOL_SOCKET, SO_SNDTIMEO, &timeout,
+             sizeof(timeout));
 
   if (connect(runtime_api_sockfd, (struct sockaddr *)&runtime_api_addr,
               sizeof(runtime_api_addr)) != 0) {

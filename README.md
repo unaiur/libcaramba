@@ -125,3 +125,21 @@ export const handler = async(event) => {
 | 7	| 15,16	| 223,90 | 239,06 |
 | 8	| 11,88	| 210,54 | 222,42 |
 | 9	| 19,00	| 215,78 | 234,78 |
+
+# Security Considerations
+
+This library is designed specifically for the AWS Lambda execution environment
+and makes several assumptions based on that context:
+
+- **Not Thread-Safe**: This library is designed for single-threaded Lambda
+  functions. Global state in `mem.c` and `runtime.c` is not protected by locks.
+  Do not use this library in multi-threaded applications.
+
+- **Environment Variables**: The library trusts the `AWS_LAMBDA_RUNTIME_API`
+  environment variable without sanitization. This is safe because Lambda
+  environment variables are controlled by the AWS Lambda service and cannot be
+  modified by untrusted parties.
+
+- **No TLS Support**: The HTTP client communicates without TLS encryption. This
+  is acceptable because it only communicates with the Lambda Runtime API daemon
+  running on localhost within the Lambda execution environment.
