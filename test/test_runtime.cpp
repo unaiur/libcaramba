@@ -42,9 +42,9 @@ TEST(RuntimeInitDeathTest, should_fail_if_runtime_api_env_var_have_a_0_port) {
 
 TEST(RuntimeInitDeathTest,
      should_fail_if_runtime_api_env_var_have_a_too_large_port) {
-  setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:65535", 1);
+  setenv("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:65536", 1);
   ASSERT_EXIT(runtime_init(), testing::KilledBySignal(SIGABRT),
-              "Error parsing runtime api port 65535: invalid port");
+              "Error parsing runtime api port 65536: invalid port");
 }
 
 TEST(RuntimeInitDeathTest, should_fail_if_unable_to_connect_to_runtime_api) {

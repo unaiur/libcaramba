@@ -32,9 +32,12 @@ void runtime_init() {
   if (runtime_api_host == NULL) {
     LOG_FATAL("Unable to retrieve AWS_LAMBDA_RUNTIME_API environment variable");
   }
-  get_next_invocation_request.iov_len =
-      asprintf((char **)&get_next_invocation_request.iov_base,
-               GET_NEXT_INVOCATION_FMT, runtime_api_host);
+  int len = asprintf((char **)&get_next_invocation_request.iov_base,
+                     GET_NEXT_INVOCATION_FMT, runtime_api_host);
+  if (len < 0) {
+    LOG_FATAL("Unable to allocate memory for HTTP request");
+  }
+  get_next_invocation_request.iov_len = len;
 
   const char *colon = strchr(runtime_api_host, ':');
   if (colon == 0) {
@@ -50,7 +53,7 @@ void runtime_init() {
   ++colon;
   unsigned port;
   if (slice_parse_unsigned(SLICE_STRING(colon), &port) < 0 || port == 0 ||
-      port >= 65535) {
+      port > 65535) {
     LOG_FATAL("Error parsing runtime api port %s: invalid port", colon);
   }
 
@@ -142,6 +145,7 @@ static int try_send_resp(iovecs_t *request) {
 }
 
 static void send_resp(runtime_request_t *req, bool error) {
+  // Buffer must fit max unsigned int (10 digits) + null (1) = 11 bytes
   char content_length[20];
   sprintf(content_length, "%u", req->body_length);
   struct iovec vecs[] = {

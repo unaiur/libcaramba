@@ -51,7 +51,7 @@ static void sigsegv_handler(int signo, siginfo_t *si, void *context) {
     WRITE_LITERAL(2, "\n    ");
     unw_get_reg(&cursor, UNW_REG_IP, &ip);
     write_hex(2, ip);
-    if (unw_get_proc_name(&cursor, func_name, sizeof func_name, &func_offset) !=
+    if (unw_get_proc_name(&cursor, func_name, sizeof func_name, &func_offset) ==
         0) {
       WRITE_LITERAL(2, "[");
       write(2, func_name, strlen(func_name));

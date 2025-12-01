@@ -78,7 +78,7 @@ ssize_t buffer_read_nbytes_from_fd(buffer_t *buffer, int fd, unsigned nbytes) {
       return result;
     }
     result += bytes;
-    nbytes -= bytes;
+    nbytes -= (unsigned)bytes;
   }
   return result;
 }
